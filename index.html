@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Repertório da Missa — Organização Musical Litúrgica</title>
+  
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Inter e Cinzel (toque litúrgico discreto no título) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Configuração personalizada do Tailwind -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            liturgical: ['Cinzel', 'serif'],
+          },
+          colors: {
+            ivory: '#FAF8F5',
+            parchment: '#F3EFEA',
+            burgundy: {
+              DEFAULT: '#721C24',
+              light: '#8E2430',
+              dark: '#521218',
+            },
+            liturgicalGold: {
+              DEFAULT: '#B8860B',
+              light: '#D4AF37',
+              soft: '#F5E6B8',
+            },
+            navy: {
+              DEFAULT: '#1E293B',
+              deep: '#0F172A',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Ajustes finos para inputs mobile e transições suaves */
+    body {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Estilo para inputs parecerem texto limpo quando em Modo Missa */
+    .mass-mode input,
+    .mass-mode select,
+    .mass-mode textarea {
+      pointer-events: none;
+      border-color: transparent !important;
+      background-color: transparent !important;
+    }
+
+    .mass-mode .song-row-title {
+      font-size: 1.08rem;
+    }
+
+    .mass-mode .song-row-tone {
+      font-size: 1.1rem;
+    }
+
+    /* Animação suave para notificações Toast */
+    @keyframes slideUp {
+      from { transform: translate(-50%, 100%); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-ivory text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans min-h-screen flex flex-col transition-colors duration-200 selection:bg-liturgicalGold/30">
+
+  <!-- CABEÇALHO LITÚRGICO -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-stone-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-3xl mx-auto px-3 sm:px-5 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Logo e Título -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-burgundy text-liturgicalGold-soft flex items-center justify-center shadow-sm shrink-0">
+            <!-- Cruz Litúrgica + Nota Musical SVG -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M7 7h10" />
+              <circle cx="16.5" cy="17.5" r="2.5" fill="currentColor" stroke="none" />
+              <path d="M19 17.5V11l-3 1" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-liturgical text-base sm:text-lg font-bold tracking-tight text-burgundy dark:text-liturgicalGold-light leading-tight">
+              Repertório da Missa
+            </h1>
+            <p id="save-status" class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
+              Salvo automaticamente
+            </p>
+          </div>
+        </div>
+
+        <!-- Controles Rápidos no Topo (Modo Missa e Tema Escuro) -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Botão Modo Missa (Bloqueio de edição + leitura otimizada) -->
+          <button
+            id="btn-mass-mode"
+            type="button"
+            onclick="toggleMassMode()"
+            aria-pressed="false"
+            class="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-semibold border border-stone-300 dark:border-slate-700 bg-parchment/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-stone-200/70 dark:hover:bg-slate-700 transition active:scale-95"
+            title="Ativar Modo Missa (trava edição para tocar sem esbarrar)"
+          >
+            <svg id="icon-lock-open" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-burgundy dark:text-liturgicalGold-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+            </svg>
+            <svg id="icon-lock-closed" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span id="label-mass-mode">Modo Missa</span>
+          </button>
+
+          <!-- Botão Modo Escuro (Ideal para altar/igreja com pouca luz) -->
+          <button
+            id="btn-dark-mode"
+            type="button"
+            onclick="toggleDarkMode()"
+            aria-label="Alternar tema claro ou escuro"
+            class="p-2 rounded-xl border border-stone-300 dark:border-slate-700 bg-parchment/70 dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-stone-200/70 dark:hover:bg-slate-700 transition active:scale-95"
+            title="Alternar Modo Escuro (ideal para tocar na igreja)"
+          >
+            <!-- Lua (modo claro ativo) -->
+            <svg id="icon-moon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+            </svg>
+            <!-- Sol (modo escuro ativo) -->
+            <svg id="icon-sun" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main id="app-container" class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-5 pt-4 pb-28 space-y-4">
+
+    <!-- BANNER INFORMATIVO DO MODO MISSA (Aparece apenas quando bloqueado) -->
+    <div id="mass-mode-banner" class="hidden rounded-2xl bg-burgundy text-white px-4 py-2.5 text-xs sm:text-sm flex items-center justify-between shadow-md">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+        <span><strong>Modo Missa ativo:</strong> Edição bloqueada para evitar toques acidentais.</span>
+      </div>
+      <button type="button" onclick="toggleMassMode()" class="underline font-semibold text-amber-200 hover:text-white ml-2 shrink-0">
+        Editar
+      </button>
+    </div>
+
+    <!-- CARTÃO DE METADADOS DA CELEBRAÇÃO -->
+    <section aria-label="Informações da Celebração" class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 border border-stone-200/90 dark:border-slate-800 shadow-sm">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+        <!-- Data da Missa -->
+        <div class="col-span-1">
+          <label for="meta-date" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            Data da Missa
+          </label>
+          <input
+            type="date"
+            id="meta-date"
+            oninput="updateMetadata('date', this.value)"
+            class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-ivory/70 dark:bg-slate-800/80 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-burgundy/40 dark:focus:ring-liturgicalGold/50"
+          />
+        </div>
+
+        <!-- Tempo Litúrgico -->
+        <div class="col-span-1">
+          <label for="meta-season" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            Tempo Litúrgico
+          </label>
+          <div class="relative">
+            <select
+              id="meta-season"
+              onchange="updateMetadata('season', this.value)"
+              class="w-full appearance-none rounded-xl border border-stone-200 dark:border-slate-700 bg-ivory/70 dark:bg-slate-800/80 px-2.5 py-2 pr-7 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-burgundy/40 dark:focus:ring-liturgicalGold/50"
+            >
+              <option value="Tempo Comum">Tempo Comum</option>
+              <option value="Advento">Advento</option>
+              <option value="Tempo do Natal">Tempo do Natal</option>
+              <option value="Quaresma">Quaresma</option>
+              <option value="Semana Santa / Tríduo">Semana Santa / Tríduo</option>
+              <option value="Tempo Pascal">Tempo Pascal</option>
+              <option value="Solenidade / Festa">Solenidade / Festa</option>
+              <option value="Missa Votiva / Casamento">Missa Votiva / Casamento</option>
+            </select>
+            <!-- Indicador de cor litúrgica -->
+            <span id="season-badge" class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-emerald-600 ring-2 ring-white dark:ring-slate-800"></span>
+          </div>
+        </div>
+
+        <!-- Ministério / Grupo -->
+        <div class="col-span-2 sm:col-span-1">
+          <label for="meta-ministry" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+            Ministério / Equipe
+          </label>
+          <input
+            type="text"
+            id="meta-ministry"
+            placeholder="Ex: Ministério Santa Cecília"
+            oninput="updateMetadata('ministry', this.value)"
+            class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-ivory/70 dark:bg-slate-800/80 px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-burgundy/40 dark:focus:ring-liturgicalGold/50"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- CABEÇALHO DAS COLUNAS DA LISTA (Alinhado com os campos mobile) -->
+    <div class="px-2 flex items-center gap-1.5 sm:gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+      <div class="w-[31%] sm:w-[28%] pl-1">Canto / Momento</div>
+      <div class="flex-1 pl-1">Nome da Música</div>
+      <div class="w-[62px] sm:w-[74px] text-center">Tom</div>
+      <div class="w-[28px] edit-only-col"></div>
+    </div>
+
+    <!-- LISTA DE CANTOS DA SANTA MISSA -->
+    <section id="songs-list" aria-label="Lista de Músicas da Missa" class="space-y-2">
+      <!-- Os itens serão renderizados dinamicamente via JavaScript -->
+    </section>
+
+    <!-- BOTÃO ADICIONAR NOVO CANTO -->
+    <div id="add-song-wrapper" class="pt-1">
+      <button
+        type="button"
+        onclick="addSong()"
+        class="w-full py-3 px-4 rounded-2xl border-2 border-dashed border-stone-300 dark:border-slate-700 hover:border-burgundy dark:hover:border-liturgicalGold-light text-slate-600 dark:text-slate-300 hover:text-burgundy dark:hover:text-liturgicalGold-light font-semibold text-sm flex items-center justify-center gap-2 transition active:scale-[0.99] bg-white/50 dark:bg-slate-900/40"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        Adicionar Canto Extra (ex: Aspersão, Adoração, Bênção)
+      </button>
+    </div>
+
+    <!-- BARRA DE AÇÕES SECUNDÁRIAS (Limpar / Restaurar Padrão) -->
+    <div id="secondary-actions" class="pt-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1">
+      <span>Dica: toque nos três pontinhos de cada canto para notas ou reordenar.</span>
+      <button
+        type="button"
+        onclick="openResetModal()"
+        class="text-rose-700 dark:text-rose-400 hover:underline font-semibold flex items-center gap-1 py-1.5 px-2 rounded-lg"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+        </svg>
+        Limpar / Nova Missa
+      </button>
+    </div>
+  </main>
+
+  <!-- BARRA INFERIOR FIXA PARA COMPARTILHAMENTO RÁPIDO -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-stone-200 dark:border-slate-800 px-3 sm:px-5 py-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
+    <div class="max-w-3xl mx-auto flex items-center gap-2.5">
+      <button
+        type="button"
+        onclick="copyForWhatsApp()"
+        class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-semibold text-sm py-3 px-4 rounded-2xl shadow-sm flex items-center justify-center gap-2 transition active:scale-[0.99]"
+      >
+        <!-- Ícone WhatsApp / Compartilhar -->
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+        </svg>
+        <span>Copiar para WhatsApp</span>
+      </button>
+
+      <button
+        type="button"
+        onclick="openPreviewModal()"
+        aria-label="Visualizar texto formatado"
+        class="p-3 rounded-2xl border border-stone-300 dark:border-slate-700 bg-parchment dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-stone-200 dark:hover:bg-slate-700 transition active:scale-95"
+        title="Pré-visualizar mensagem formatada"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+    </div>
+  </footer>
+
+  <!-- MODAL DE CONFIRMAÇÃO: LIMPAR / NOVA MISSA (Substitui confirm()) -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-5 border border-stone-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+          </svg>
+        </div>
+        <div>
+          <h2 id="reset-modal-title" class="font-bold text-base text-slate-900 dark:text-white">Iniciar Nova Missa?</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Os cantos e tons atuais serão apagados e os momentos padrão voltarão em branco.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          type="button"
+          onclick="closeResetModal()"
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          onclick="confirmReset()"
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-700 hover:bg-rose-800 text-white shadow-sm transition"
+        >
+          Sim, Limpar Tudo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE PRÉ-VISUALIZAÇÃO DA MENSAGEM WHATSAPP -->
+  <div id="preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-xs p-4" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-5 border border-stone-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="preview-modal-title" class="font-bold text-base text-slate-900 dark:text-white">Pré-visualização para WhatsApp</h2>
+        <button type="button" onclick="closePreviewModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <pre id="preview-text" class="w-full max-h-72 overflow-y-auto whitespace-pre-wrap font-sans text-xs sm:text-sm bg-ivory dark:bg-slate-950 p-3.5 rounded-2xl border border-stone-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 leading-relaxed"></pre>
+
+      <div class="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          onclick="closePreviewModal()"
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-stone-100 dark:hover:bg-slate-800 transition"
+        >
+          Fechar
+        </button>
+        <button
+          type="button"
+          onclick="copyForWhatsApp(); closePreviewModal();"
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition"
+        >
+          Copiar Texto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICAÇÃO TOAST FLUTUANTE (Substitui alert()) -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg pointer-events-none">
+    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toast-message">Repertório copiado!</span>
+  </div>
+
+  <!-- SCRIPT PRINCIPAL DA APLICAÇÃO -->
+  <script>
+    // Chave de armazenamento local no navegador
+    const STORAGE_KEY = 'repertorio_missa_catolica_v1';
+    const THEME_KEY = 'repertorio_missa_theme_v1';
+
+    // Lista padrão dos momentos litúrgicos da Santa Missa
+    const DEFAULT_SONGS = [
+      { id: 's1', moment: 'Entrada', title: '', tone: '', notes: '', expanded: false },
+      { id: 's2', moment: 'Ato Penitencial', title: '', tone: '', notes: '', expanded: false },
+      { id: 's3', moment: 'Glória', title: '', tone: '', notes: '', expanded: false },
+      { id: 's4', moment: 'Salmo Responsorial', title: '', tone: '', notes: '', expanded: false },
+      { id: 's5', moment: 'Aclamação ao Evangelho', title: '', tone: '', notes: '', expanded: false },
+      { id: 's6', moment: 'Ofertório', title: '', tone: '', notes: '', expanded: false },
+      { id: 's7', moment: 'Santo', title: '', tone: '', notes: '', expanded: false },
+      { id: 's8', moment: 'Cordeiro de Deus', title: '', tone: '', notes: '', expanded: false },
+      { id: 's9', moment: 'Comunhão', title: '', tone: '', notes: '', expanded: false },
+      { id: 's10', moment: 'Pós-Comunhão', title: '', tone: '', notes: '', expanded: false },
+      { id: 's11', moment: 'Canto Final', title: '', tone: '', notes: '', expanded: false }
+    ];
+
+    // Mapeamento de cores litúrgicas visuais para cada tempo
+    const SEASON_COLORS = {
+      'Tempo Comum': 'bg-emerald-600',
+      'Advento': 'bg-purple-700',
+      'Tempo do Natal': 'bg-amber-400',
+      'Quaresma': 'bg-purple-800',
+      'Semana Santa / Tríduo': 'bg-rose-700',
+      'Tempo Pascal': 'bg-amber-300',
+      'Solenidade / Festa': 'bg-amber-400',
+      'Missa Votiva / Casamento': 'bg-sky-500'
+    };
+
+    // Estado central da aplicação
+    let appState = {
+      metadata: {
+        date: getTodayISO(),
+        season: 'Tempo Comum',
+        ministry: ''
+      },
+      songs: JSON.parse(JSON.stringify(DEFAULT_SONGS)),
+      massMode: false
+    };
+
+    /**
+     * Retorna a data de hoje no formato YYYY-MM-DD respeitando o fuso local
+     */
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    /**
+     * Gera um identificador único simples
+     */
+    function generateId() {
+      return 'song_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+    }
+
+    /**
+     * Carrega os dados salvos no localStorage com tratamento de erro
+     */
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.songs)) {
+            appState.metadata = {
+              date: parsed.metadata?.date || getTodayISO(),
+              season: parsed.metadata?.season || 'Tempo Comum',
+              ministry: parsed.metadata?.ministry || ''
+            };
+            appState.songs = parsed.songs.map(s => ({
+              id: s.id || generateId(),
+              moment: s.moment ?? '',
+              title: s.title ?? '',
+              tone: s.tone ?? '',
+              notes: s.notes ?? '',
+              expanded: Boolean(s.expanded)
+            }));
+          }
+        }
+      } catch (err) {
+        console.error('Erro ao ler localStorage:', err);
+      }
+    }
+
+    /**
+     * Salva o estado atual no localStorage e atualiza o indicador visual
+     */
+    function saveState() {
+      try {
+        const dataToSave = {
+          metadata: appState.metadata,
+          songs: appState.songs
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+        
+        const statusEl = document.getElementById('save-status');
+        if (statusEl) {
+          statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 inline-block"></span> Salvando...`;
+          clearTimeout(window._saveTimer);
+          window._saveTimer = setTimeout(() => {
+            statusEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Salvo no aparelho`;
+          }, 500);
+        }
+      } catch (err) {
+        console.error('Erro ao salvar no localStorage:', err);
+      }
+    }
+
+    /**
+     * Atualiza metadados (Data, Tempo Litúrgico, Ministério)
+     */
+    function updateMetadata(field, value) {
+      appState.metadata[field] = value;
+      if (field === 'season') {
+        updateSeasonBadge();
+      }
+      saveState();
+    }
+
+    /**
+     * Atualiza a bolinha colorida do tempo litúrgico
+     */
+    function updateSeasonBadge() {
+      const badge = document.getElementById('season-badge');
+      if (!badge) return;
+      const colorClass = SEASON_COLORS[appState.metadata.season] || 'bg-emerald-600';
+      badge.className = `pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full ${colorClass} ring-2 ring-white dark:ring-slate-800`;
+    }
+
+    /**
+     * Atualiza um campo específico de um canto na lista
+     */
+    function updateSongField(id, field, value) {
+      const song = appState.songs.find(s => s.id === id);
+      if (song) {
+        song[field] = value;
+        saveState();
+      }
+    }
+
+    /**
+     * Formata levemente o tom ao sair do campo (ex: "sol" -> "G", "am" -> "Am", "f#m" -> "F#m")
+     */
+    function normalizeToneInput(id, inputEl) {
+      let val = inputEl.value.trim();
+      if (!val) return;
+      // Coloca apenas a primeira letra em maiúscula se for nota musical (a-g), preservando #, b, m, 7, etc.
+      if (/^[a-g]/.test(val)) {
+        val = val.charAt(0).toUpperCase() + val.slice(1);
+        inputEl.value = val;
+        updateSongField(id, 'tone', val);
+      }
+    }
+
+    /**
+     * Alterna a abertura da gaveta de observações/ações de um canto
+     */
+    function toggleSongDrawer(id) {
+      const song = appState.songs.find(s => s.id === id);
+      if (song) {
+        song.expanded = !song.expanded;
+        saveState();
+        renderSongs();
+      }
+    }
+
+    /**
+     * Adiciona um novo canto extra ao final ou logo abaixo de um índice específico
+     */
+    function addSong(insertAfterIndex = null) {
+      if (appState.massMode) return;
+      const newSong = {
+        id: generateId(),
+        moment: '',
+        title: '',
+        tone: '',
+        notes: '',
+        expanded: false
+      };
+
+      if (insertAfterIndex !== null && insertAfterIndex >= 0 && insertAfterIndex < appState.songs.length) {
+        appState.songs.splice(insertAfterIndex + 1, 0, newSong);
+      } else {
+        appState.songs.push(newSong);
+      }
+
+      saveState();
+      renderSongs();
+      showToast('Novo espaço de canto adicionado');
+
+      // Foca automaticamente no campo de momento do novo canto
+      setTimeout(() => {
+        const el = document.getElementById(`moment-${newSong.id}`);
+        if (el) el.focus();
+      }, 50);
+    }
+
+    /**
+     * Remove um canto da lista
+     */
+    function removeSong(id) {
+      if (appState.massMode) return;
+      if (appState.songs.length <= 1) {
+        showToast('Mantenha pelo menos um canto na lista');
+        return;
+      }
+      appState.songs = appState.songs.filter(s => s.id !== id);
+      saveState();
+      renderSongs();
+      showToast('Canto removido');
+    }
+
+    /**
+     * Reordena um canto para cima (-1) ou para baixo (+1)
+     */
+    function moveSong(index, direction) {
+      if (appState.massMode) return;
+      const newIndex = index + direction;
+      if (newIndex < 0 || newIndex >= appState.songs.length) return;
+
+      const temp = appState.songs[index];
+      appState.songs[index] = appState.songs[newIndex];
+      appState.songs[newIndex] = temp;
+
+      saveState();
+      renderSongs();
+    }
+
+    /**
+     * Escapa caracteres HTML para evitar quebra de atributos
+     */
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /**
+     * Renderiza toda a lista de cantos no DOM
+     */
+    function renderSongs() {
+      const container = document.getElementById('songs-list');
+      if (!container) return;
+
+      const isMassMode = appState.massMode;
+
+      container.innerHTML = appState.songs.map((song, index) => {
+        const hasNotes = song.notes && song.notes.trim().length > 0;
+        const isFirst = index === 0;
+        const isLast = index === appState.songs.length - 1;
+
+        return `
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border ${song.expanded ? 'border-burgundy/40 dark:border-liturgicalGold/50 shadow-md' : 'border-stone-200/90 dark:border-slate-800 shadow-xs'} transition-all overflow-hidden">
+            <!-- LINHA PRINCIPAL: Momento | Música | Tom | Opções -->
+            <div class="p-2 sm:p-2.5 flex items-center gap-1.5 sm:gap-2">
+              
+              <!-- 1. Campo Editável: Momento / Canto -->
+              <div class="w-[31%] sm:w-[28%] shrink-0">
+                <input
+                  type="text"
+                  id="moment-${song.id}"
+                  value="${escapeHtml(song.moment)}"
+                  placeholder="Momento..."
+                  aria-label="Momento litúrgico"
+                  oninput="updateSongField('${song.id}', 'moment', this.value)"
+                  class="w-full rounded-xl border border-stone-200/80 dark:border-slate-700/80 bg-parchment/60 dark:bg-slate-800/70 px-2 py-2 text-xs sm:text-sm font-semibold text-burgundy dark:text-liturgicalGold-light placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-burgundy/40 dark:focus:ring-liturgicalGold/50 truncate"
+                />
+              </div>
+
+              <!-- 2. Campo Editável: Nome da Música -->
+              <div class="flex-1 min-w-0">
+                <input
+                  type="text"
+                  id="title-${song.id}"
+                  value="${escapeHtml(song.title)}"
+                  placeholder="Nome da música..."
+                  aria-label="Nome da música"
+                  oninput="updateSongField('${song.id}', 'title', this.value)"
+                  class="song-row-title w-full rounded-xl border border-stone-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-800/40 px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-burgundy/40 dark:focus:ring-liturgicalGold/50"
+                />
+              </div>
+
+              <!-- 3. Campo Digitável Destacado: Tom -->
+              <div class="w-[62px] sm:w-[74px] shrink-0">
+                <input
+                  type="text"
+                  id="tone-${song.id}"
+                  value="${escapeHtml(song.tone)}"
+                  placeholder="Tom"
+                  maxlength="8"
+                  aria-label="Tom da música"
+                  autocapitalize="characters"
+                  oninput="updateSongField('${song.id}', 'tone', this.value)"
+                  onblur="normalizeToneInput('${song.id}', this)"
+                  class="song-row-tone w-full text-center rounded-xl border border-liturgicalGold/40 dark:border-liturgicalGold/40 bg-liturgicalGold-soft/45 dark:bg-amber-950/40 px-1.5 py-2 text-xs sm:text-sm font-bold text-slate-900 dark:text-amber-300 placeholder:text-slate-400 dark:placeholder:text-slate-500 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-liturgicalGold"
+                />
+              </div>
+
+              <!-- 4. Botão Discreto para Expandir Notas / Reordenar / Excluir -->
+              <button
+                type="button"
+                onclick="toggleSongDrawer('${song.id}')"
+                aria-label="Opções e observações do canto"
+                class="relative w-8 h-9 shrink-0 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-stone-100 dark:hover:bg-slate-800 transition ${isMassMode && !hasNotes ? 'hidden' : ''}"
+                title="Notas, cifra rápida ou reordenar"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>
+                </svg>
+                ${hasNotes ? '<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-burgundy dark:bg-liturgicalGold-light"></span>' : ''}
+              </button>
+            </div>
+
+            <!-- RESUMO DISCRETO DA NOTA NO MODO MISSA (Quando fechada mas possui observação) -->
+            ${!song.expanded && hasNotes ? `
+              <div onclick="toggleSongDrawer('${song.id}')" class="px-3 pb-2 pt-0 text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 cursor-pointer">
+                <span class="text-burgundy dark:text-liturgicalGold-light font-semibold">Obs:</span>
+                <span class="truncate">${escapeHtml(song.notes)}</span>
+              </div>
+            ` : ''}
+
+            <!-- GAVETA EXPANSÍVEL: Observações/Cifra rápida + Controles de Ordem e Exclusão -->
+            ${song.expanded ? `
+              <div class="px-3 pb-3 pt-2 bg-ivory/80 dark:bg-slate-950/60 border-t border-stone-100 dark:border-slate-800 space-y-2.5">
+                <div>
+                  <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                    Observações, ritmo, capotraste ou sequência de acordes
+                  </label>
+                  <input
+                    type="text"
+                    value="${escapeHtml(song.notes)}"
+                    placeholder="Ex: Capo 2ª casa • Intro: C G/B Am F • Ritmo dedilhado"
+                    oninput="updateSongField('${song.id}', 'notes', this.value)"
+                    class="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-burgundy/40"
+                  />
+                </div>
+
+                <!-- Controles de organização (ocultos no Modo Missa) -->
+                <div class="flex items-center justify-between pt-0.5 ${isMassMode ? 'hidden' : ''}">
+                  <div class="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onclick="moveSong(${index}, -1)"
+                      ${isFirst ? 'disabled' : ''}
+                      class="px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 disabled:opacity-35 flex items-center gap-1 active:scale-95"
+                      title="Mover para cima"
+                    >
+                      ↑ Subir
+                    </button>
+                    <button
+                      type="button"
+                      onclick="moveSong(${index}, 1)"
+                      ${isLast ? 'disabled' : ''}
+                      class="px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-600 dark:text-slate-300 disabled:opacity-35 flex items-center gap-1 active:scale-95"
+                      title="Mover para baixo"
+                    >
+                      ↓ Descer
+                    </button>
+                    <button
+                      type="button"
+                      onclick="addSong(${index})"
+                      class="px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-burgundy dark:text-liturgicalGold-light flex items-center gap-1 active:scale-95"
+                      title="Inserir outro canto logo abaixo deste"
+                    >
+                      + Inserir abaixo
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onclick="removeSong('${song.id}')"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition"
+                  >
+                    Remover
+                  </button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Alterna o Modo Missa (trava edição acidental e destaca leitura)
+     */
+    function toggleMassMode() {
+      appState.massMode = !appState.massMode;
+      const appContainer = document.getElementById('app-container');
+      const banner = document.getElementById('mass-mode-banner');
+      const btn = document.getElementById('btn-mass-mode');
+      const iconOpen = document.getElementById('icon-lock-open');
+      const iconClosed = document.getElementById('icon-lock-closed');
+      const label = document.getElementById('label-mass-mode');
+      const addWrapper = document.getElementById('add-song-wrapper');
+      const secondaryActions = document.getElementById('secondary-actions');
+
+      btn.setAttribute('aria-pressed', String(appState.massMode));
+
+      if (appState.massMode) {
+        appContainer.classList.add('mass-mode');
+        banner.classList.remove('hidden');
+        btn.classList.remove('bg-parchment/70', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
+        btn.classList.add('bg-burgundy', 'text-white', 'border-burgundy');
+        iconOpen.classList.add('hidden');
+        iconClosed.classList.remove('hidden');
+        label.textContent = 'Travado';
+        addWrapper.classList.add('hidden');
+        secondaryActions.classList.add('hidden');
+        showToast('Modo Missa ativado: tela protegida');
+      } else {
+        appContainer.classList.remove('mass-mode');
+        banner.classList.add('hidden');
+        btn.classList.add('bg-parchment/70', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-200');
+        btn.classList.remove('bg-burgundy', 'text-white', 'border-burgundy');
+        iconOpen.classList.remove('hidden');
+        iconClosed.classList.add('hidden');
+        label.textContent = 'Modo Missa';
+        addWrapper.classList.remove('hidden');
+        secondaryActions.classList.remove('hidden');
+        showToast('Modo de edição liberado');
+      }
+
+      renderSongs();
+    }
+
+    /**
+     * Alterna entre Tema Claro e Tema Escuro (Dark Mode)
+     */
+    function toggleDarkMode() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      updateThemeIcons(isDark);
+    }
+
+    function updateThemeIcons(isDark) {
+      const moon = document.getElementById('icon-moon');
+      const sun = document.getElementById('icon-sun');
+      if (isDark) {
+        moon.classList.add('hidden');
+        sun.classList.remove('hidden');
+      } else {
+        moon.classList.remove('hidden');
+        sun.classList.add('hidden');
+      }
+    }
+
+    /**
+     * Formata data YYYY-MM-DD para DD/MM/YYYY
+     */
+    function formatDateBR(isoDate) {
+      if (!isoDate || !isoDate.includes('-')) return isoDate || '';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    /**
+     * Gera o texto estruturado e elegante para compartilhar no WhatsApp do ministério
+     */
+    function generateWhatsAppText() {
+      const { date, season, ministry } = appState.metadata;
+      const lines = [];
+
+      lines.push(`✝️ *REPERTÓRIO DA SANTA MISSA*`);
+      if (date) lines.push(`📅 *Data:* ${formatDateBR(date)}`);
+      if (season) lines.push(`🕯️ *Liturgia:* ${season}`);
+      if (ministry && ministry.trim()) lines.push(`🎶 *Ministério:* ${ministry.trim()}`);
+      lines.push('');
+
+      let hasAnySong = false;
+      appState.songs.forEach(song => {
+        const moment = song.moment.trim();
+        const title = song.title.trim();
+        const tone = song.tone.trim();
+        const notes = song.notes.trim();
+
+        // Inclui se tiver nome da música ou tom preenchido, ou se o momento tiver título
+        if (title || tone) {
+          hasAnySong = true;
+          const momentPrefix = moment ? `*${moment}:* ` : '• ';
+          const songName = title || '_(A definir)_';
+          const toneBadge = tone ? ` — *[Tom: ${tone}]*` : '';
+          lines.push(`🎵 ${momentPrefix}${songName}${toneBadge}`);
+          if (notes) {
+            lines.push(`   _${notes}_`);
+          }
+        }
+      });
+
+      if (!hasAnySong) {
+        lines.push('_(Nenhuma música preenchida ainda)_');
+      }
+
+      return lines.join('\n');
+    }
+
+    /**
+     * Copia o repertório formatado para a área de transferência (compatível com iFrames e mobile)
+     */
+    function copyForWhatsApp() {
+      const text = generateWhatsAppText();
+      
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      textArea.style.top = '0';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+
+      try {
+        const successful = document.execCommand('copy');
+        if (successful) {
+          showToast('Repertório copiado! Cole no WhatsApp');
+        } else {
+          showToast('Não foi possível copiar automaticamente');
+        }
+      } catch (err) {
+        console.error('Erro ao copiar:', err);
+        showToast('Erro ao copiar texto');
+      }
+
+      document.body.removeChild(textArea);
+    }
+
+    /**
+     * Controles dos Modais (Pré-visualização e Limpar Tudo)
+     */
+    function openPreviewModal() {
+      const modal = document.getElementById('preview-modal');
+      const pre = document.getElementById('preview-text');
+      pre.textContent = generateWhatsAppText();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePreviewModal() {
+      const modal = document.getElementById('preview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmReset() {
+      appState.metadata = {
+        date: getTodayISO(),
+        season: 'Tempo Comum',
+        ministry: appState.metadata.ministry // Mantém o nome do ministério por conveniência
+      };
+      appState.songs = JSON.parse(JSON.stringify(DEFAULT_SONGS));
+      
+      saveState();
+      syncMetadataInputs();
+      renderSongs();
+      closeResetModal();
+      showToast('Lista restaurada para nova missa');
+    }
+
+    /**
+     * Sincroniza os inputs do cabeçalho com o estado carregado
+     */
+    function syncMetadataInputs() {
+      document.getElementById('meta-date').value = appState.metadata.date;
+      document.getElementById('meta-season').value = appState.metadata.season;
+      document.getElementById('meta-ministry').value = appState.metadata.ministry;
+      updateSeasonBadge();
+    }
+
+    /**
+     * Exibe notificação discreta na base da tela
+     */
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+
+      toast.classList.remove('hidden', 'toast-enter');
+      toast.classList.add('flex');
+      void toast.offsetWidth; // Reinicia animação
+      toast.classList.add('toast-enter');
+
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2600);
+    }
+
+    /**
+     * Inicialização da aplicação ao carregar a janela
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Verifica tema salvo ou preferência do sistema
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const shouldBeDark = savedTheme ? savedTheme === 'dark' : prefersDark;
+      
+      if (shouldBeDark) {
+        document.documentElement.classList.add('dark');
+      }
+      updateThemeIcons(shouldBeDark);
+
+      // Carrega repertório salvo e renderiza
+      loadState();
+      syncMetadataInputs();
+      renderSongs();
+    });
+  </script>
+</body>
+</html>
